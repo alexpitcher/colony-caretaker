@@ -1,0 +1,10 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "io.github.alexpitcher.colonycaretaker.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "server": ["ColonyMixin", "ColonyAccessor"],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
