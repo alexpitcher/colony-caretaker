@@ -9,6 +9,7 @@ public final class CaretakerConfig {
 
     public static final ModConfigSpec.ConfigValue<List<? extends Integer>> KEEP_ACTIVE_COLONIES;
     public static final ModConfigSpec.BooleanValue FORCE_LOAD_CLAIMS;
+    public static final ModConfigSpec.IntValue ADVANCE_DAY_MINUTES;
     public static final ModConfigSpec.EnumValue<PlayerAccess> PLAYER_ACCESS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> EXTRA_PLAYERS;
     public static final ModConfigSpec.DoubleValue FEED_TARGET;
@@ -30,6 +31,12 @@ public final class CaretakerConfig {
             .comment("Force-load the claimed chunks of kept-active colonies so citizens stay in the world.",
                 "Chunks forced by this mod are released again when a colony is removed from the list.")
             .define("forceLoadClaims", true);
+        ADVANCE_DAY_MINUTES = b
+            .comment("When the doDaylightCycle gamerule is off, MineColonies never sees a new day, so 'once per day'",
+                "work stalls (a farmer works each field once per colony day). Every this many real minutes, advance",
+                "the day of kept-active colonies as a sunrise would. 0 disables. Has no effect while the daylight",
+                "cycle runs. Default 20 (one normal Minecraft day).")
+            .defineInRange("advanceDayMinutes", 20, 0, 1440);
         b.pop();
 
         b.push("commands");

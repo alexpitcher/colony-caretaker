@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- Colony days keep advancing when the daylight cycle is off: `advanceDayMinutes` (default 20) counts a
+  new day for kept-active colonies, as a sunrise would. Without it, MineColonies' "once per day" work
+  stalls; for example a farmer works each field only once per colony day.
+- `/colonycaretaker newday <colony>` advances a colony's day on demand.
+- `/colonycaretaker field <colony> <x y z> [seed <item>] [assign <hut x y z> | unassign]` and
+  `/caretaker field ...`: set a field's crop and assign it to a farmer hut, as the scarecrow and hut
+  windows do.
+- `status` shows the colony day and whether days are being advanced.
+
 ## 1.0.0
 
 First release.

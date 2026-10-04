@@ -10,7 +10,11 @@ import com.minecolonies.api.research.IGlobalResearch;
 import com.minecolonies.api.research.IGlobalResearchTree;
 import com.minecolonies.api.research.ILocalResearch;
 import com.minecolonies.api.research.ILocalResearchTree;
+import com.minecolonies.api.colony.buildingextensions.IBuildingExtension;
+import com.minecolonies.core.colony.buildingextensions.FarmField;
+import com.minecolonies.core.colony.buildings.modules.BuildingExtensionsModule;
 import com.minecolonies.core.colony.buildings.modules.RestaurantMenuModule;
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -49,7 +53,10 @@ public final class ColonyOps {
             + colony.getCitizenManager().getCitizens().size() + " citizens (" + loaded + " in world), " + sick
             + " sick, " + hungry + " hungry; " + colony.getWorkManager().getWorkOrders().size() + " work orders; "
             + colony.getResearchManager().getResearchTree().getResearchInProgress().size() + " research in progress; "
-            + (KeepAlive.wanted(colony.getID()) ? "kept active" : "normal activity") + ", "
+            + (KeepAlive.wanted(colony.getID()) ? "kept active" : "normal activity") + ", colony day " + colony.getDay()
+            + (colony.getWorld() instanceof ServerLevel sl && KeepAlive.advancingDays(sl.getServer().overworld())
+                && KeepAlive.wanted(colony.getID()) ? " (auto day every " + CaretakerConfig.ADVANCE_DAY_MINUTES.get() + " min)" : "")
+            + ", "
             + KeepAlive.forcedCount(colony) + "/" + claimed + " claimed chunks force-loaded");
     }
 
@@ -211,6 +218,60 @@ public final class ColonyOps {
         }
         final List<IGlobalResearch> candidates = availableResearch(colony);
         return candidates.isEmpty() ? List.of("No research available to start.") : start(colony, candidates.get(0));
+    }
+
+    public static List<String> newDay(final IColony colony) {
+        final int before = colony.getDay();
+        final int after = KeepAlive.newDay(colony);
+        return List.of("Colony day " + before + " -> " + after + " (citizens woken as at sunrise).");
+    }
+
+    /**
+     * Inspect or change a farm field (scarecrow): set its crop and/or assign it to a hut, as the scarecrow
+     * and hut windows do. {@code seed} and {@code hutPos} may be null to leave them unchanged.
+     */
+    public static List<String> field(final IColony colony, final BlockPos pos, final ItemStack seed, final BlockPos hutPos,
+                                     final boolean unassign) {
+        final Optional<IBuildingExtension> found = colony.getServerBuildingManager()
+            .getMatchingBuildingExtension(e -> e.getPosition().equals(pos));
+        if (found.isEmpty() || !(found.get() instanceof FarmField field)) {
+            return List.of("No farm field (scarecrow) at " + pos.toShortString() + " in this colony.");
+        }
+        final List<String> out = new ArrayList<>();
+        if (seed != null) {
+            if (seed.isEmpty()) {
+                return List.of("That isn't a usable seed item.");
+            }
+            field.setSeed(seed);
+            out.add("Crop set to " + BuiltInRegistries.ITEM.getKey(seed.getItem()) + ".");
+        }
+        if (unassign || hutPos != null) {
+            final BlockPos owner = field.getBuildingId();
+            if (owner != null) {
+                final IBuilding previous = colony.getServerBuildingManager().getBuilding(owner);
+                if (previous != null && previous.hasModule(BuildingExtensionsModule.class)) {
+                    previous.getFirstModuleOccurance(BuildingExtensionsModule.class).freeExtension(field);
+                    out.add("Unassigned from " + describe(previous) + ".");
+                } else {
+                    field.resetOwningBuilding();
+                }
+            }
+        }
+        if (hutPos != null) {
+            final IBuilding hut = colony.getServerBuildingManager().getBuilding(hutPos);
+            if (hut == null || !hut.hasModule(BuildingExtensionsModule.class)) {
+                out.add("No hut that takes fields at " + hutPos.toShortString() + ".");
+            } else if (hut.getFirstModuleOccurance(BuildingExtensionsModule.class).assignExtension(field)) {
+                out.add("Assigned to " + describe(hut) + ".");
+            } else {
+                out.add("MineColonies declined assigning it to " + describe(hut) + " (hut has its maximum fields for its level).");
+            }
+        }
+        colony.getServerBuildingManager().markBuildingExtensionsDirty();
+        out.add("Field at " + pos.toShortString() + ": crop " + (field.getSeed().isEmpty() ? "none"
+            : BuiltInRegistries.ITEM.getKey(field.getSeed().getItem())) + ", stage " + field.getFieldStage()
+            + ", " + (field.getBuildingId() == null ? "unassigned" : "assigned to hut at " + field.getBuildingId().toShortString()) + ".");
+        return out;
     }
 
     /** MineColonies dishes ordered best first: food tier, then nutrition, then id. */

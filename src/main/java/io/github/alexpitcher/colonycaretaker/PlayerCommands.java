@@ -19,6 +19,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -64,12 +65,25 @@ public final class PlayerCommands {
                 .executes(ctx -> run(ctx, "menu list", c -> ColonyOps.menu(c, false)))
                 .then(Commands.literal("list").executes(ctx -> run(ctx, "menu list", c -> ColonyOps.menu(c, false))))
                 .then(Commands.literal("best").executes(ctx -> run(ctx, "menu best", c -> ColonyOps.menu(c, true)))))
+            .then(Commands.literal("field").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                .executes(ctx -> run(ctx, "field", c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"), null, null, false)))
+                .then(Commands.literal("seed").then(Commands.argument("seed", ItemArgument.item(event.getBuildContext()))
+                    .executes(ctx -> run(ctx, "field seed", c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"),
+                        AdminCommands.seed(ctx), null, false)))
+                    .then(Commands.literal("assign").then(Commands.argument("hut", BlockPosArgument.blockPos())
+                        .executes(ctx -> run(ctx, "field seed assign", c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"),
+                            AdminCommands.seed(ctx), BlockPosArgument.getBlockPos(ctx, "hut"), false)))))))
+                .then(Commands.literal("assign").then(Commands.argument("hut", BlockPosArgument.blockPos())
+                    .executes(ctx -> run(ctx, "field assign", c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"), null,
+                        BlockPosArgument.getBlockPos(ctx, "hut"), false)))))
+                .then(Commands.literal("unassign")
+                    .executes(ctx -> run(ctx, "field unassign", c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"), null, null, true))))))
             .then(Commands.literal("stock").executes(ctx -> run(ctx, "stock", c -> stock(ctx, c)))));
     }
 
     private static int help(final CommandContext<CommandSourceStack> ctx) {
         say(ctx, "status | feed | cure | heal | buildings | build <x y z> | upgrade <x y z> | menu [list|best] | "
-            + "research [list|next|start <id>]" + (stockEnabled() ? " | stock" : ""));
+            + "research [list|next|start <id>] | field <x y z> [seed <item>] [assign <hut x y z>|unassign]" + (stockEnabled() ? " | stock" : ""));
         return 1;
     }
 

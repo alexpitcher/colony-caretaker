@@ -17,6 +17,7 @@ import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -32,6 +33,7 @@ public final class KeepAlive {
     private static final int PERIOD_TICKS = 20 * 30;
     private static final Set<Integer> announced = new HashSet<>();
     private static int tick = 0;
+    private static final Map<Integer, Long> lastAdvance = new HashMap<>();
 
     private KeepAlive() {
     }
@@ -73,6 +75,43 @@ public final class KeepAlive {
         for (final ServerLevel level : event.getServer().getAllLevels()) {
             sync(level, desired.getOrDefault(level, Map.of()));
         }
+        advanceDays(event.getServer().overworld());
+    }
+
+    /** True when this add-on is advancing colony days itself (daylight cycle off, feature enabled). */
+    public static boolean advancingDays(final ServerLevel overworld) {
+        return CaretakerConfig.ADVANCE_DAY_MINUTES.get() > 0
+            && !overworld.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
+    }
+
+    private static void advanceDays(final ServerLevel overworld) {
+        if (!advancingDays(overworld)) {
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        final long period = CaretakerConfig.ADVANCE_DAY_MINUTES.get() * 60_000L;
+        for (final IColony colony : IColonyManager.getInstance().getAllColonies()) {
+            if (!wanted(colony.getID())) {
+                continue;
+            }
+            final Long last = lastAdvance.putIfAbsent(colony.getID(), now);
+            if (last != null && now - last >= period) {
+                lastAdvance.put(colony.getID(), now);
+                newDay(colony);
+            }
+        }
+    }
+
+    /** What MineColonies does at sunrise (Colony#checkDayTime): count a day and wake the citizens. */
+    public static int newDay(final IColony colony) {
+        if (!(colony instanceof ColonyAccessor accessor)) {
+            return colony.getDay();
+        }
+        accessor.colonycaretaker$setDay(colony.getDay() + 1);
+        colony.getCitizenManager().onWakeUp();
+        colony.markDirty();
+        ColonyCaretaker.LOG.info("[{}] colony {} advanced to day {}", ColonyCaretaker.MOD_ID, colony.getID(), colony.getDay());
+        return colony.getDay();
     }
 
     /** Chunks owned by (or statically claimed for) the colony. */
