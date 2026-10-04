@@ -13,6 +13,7 @@ import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -57,6 +58,20 @@ public final class AdminCommands {
                         .executes(ctx -> run(ctx, c -> ColonyOps.researchNext(c, IntegerArgumentType.getInteger(ctx, "max"))))))
                 .then(Commands.literal("start").then(Commands.argument("research", StringArgumentType.greedyString())
                     .executes(ctx -> run(ctx, c -> ColonyOps.researchStart(c, StringArgumentType.getString(ctx, "research"))))))))
+            .then(Commands.literal("newday").then(colonyArg().executes(ctx -> run(ctx, ColonyOps::newDay))))
+            .then(Commands.literal("field").then(colonyArg().then(Commands.argument("pos", BlockPosArgument.blockPos())
+                .executes(ctx -> run(ctx, c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"), null, null, false)))
+                .then(Commands.literal("seed").then(Commands.argument("seed", ItemArgument.item(event.getBuildContext()))
+                    .executes(ctx -> run(ctx, c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"),
+                        AdminCommands.seed(ctx), null, false)))
+                    .then(Commands.literal("assign").then(Commands.argument("hut", BlockPosArgument.blockPos())
+                        .executes(ctx -> run(ctx, c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"),
+                            AdminCommands.seed(ctx), BlockPosArgument.getBlockPos(ctx, "hut"), false)))))))
+                .then(Commands.literal("assign").then(Commands.argument("hut", BlockPosArgument.blockPos())
+                    .executes(ctx -> run(ctx, c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"), null,
+                        BlockPosArgument.getBlockPos(ctx, "hut"), false)))))
+                .then(Commands.literal("unassign")
+                    .executes(ctx -> run(ctx, c -> ColonyOps.field(c, BlockPosArgument.getBlockPos(ctx, "pos"), null, null, true)))))))
             .then(Commands.literal("menu").then(colonyArg()
                 .then(Commands.literal("list").executes(ctx -> run(ctx, c -> ColonyOps.menu(c, false))))
                 .then(Commands.literal("best").executes(ctx -> run(ctx, c -> ColonyOps.menu(c, true)))))));
@@ -79,6 +94,15 @@ public final class AdminCommands {
             reply(ctx, line);
         }
         return 1;
+    }
+
+    /** The {@code seed} argument as a one-item stack; empty if it carries components the game rejects. */
+    static net.minecraft.world.item.ItemStack seed(final CommandContext<CommandSourceStack> ctx) {
+        try {
+            return ItemArgument.getItem(ctx, "seed").createItemStack(1, false);
+        } catch (final com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
     }
 
     private static void reply(final CommandContext<CommandSourceStack> ctx, final String text) {
