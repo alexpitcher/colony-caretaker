@@ -76,3 +76,10 @@ tasks.register('checksum') {
         println "${hex}  ${jarFile.name}"
     }
 }
+
+// Include the MIT notice in every distributable JAR.
+tasks.named('jar') {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+    }
+}
