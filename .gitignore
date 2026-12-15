@@ -6,3 +6,4 @@ runs/
 .idea/
 out/
 .DS_Store
+smoke-server.log

@@ -18,6 +18,7 @@ neoForge {
     runs {
         server {
             server()
+            gameDirectory = file('run')
             programArgument '--nogui'
         }
     }
@@ -41,6 +42,12 @@ repositories {
 dependencies {
     // Compile against MineColonies only; the server provides it (and its own dependencies) at runtime.
     compileOnly("com.ldtteam:minecolonies:${minecolonies_version}") { transitive = false }
+
+    // Dev server only (./gradlew runServer, used by the CI smoke test): run against the real MineColonies and
+    // its libraries. Not part of the built jar.
+    runtimeOnly("com.ldtteam:minecolonies:${minecolonies_version}") {
+        exclude group: 'mezz.jei' // client-side recipe viewer; not needed on a server
+    }
 }
 
 tasks.withType(ProcessResources).configureEach {
