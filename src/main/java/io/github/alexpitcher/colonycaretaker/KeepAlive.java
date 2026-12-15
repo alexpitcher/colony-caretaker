@@ -144,32 +144,37 @@ public final class KeepAlive {
 
     private static void sync(final ServerLevel level, final Map<Integer, LongSet> want) {
         final Tickets tickets = level.getDataStorage().computeIfAbsent(Tickets.FACTORY, Tickets.NAME);
+        // Vanilla force-loads are a shared boolean, not reference-counted tickets.
+        // Track only chunks we acquired, and retain them while ANY selected colony needs them.
+        final LongSet owned = new LongOpenHashSet();
+        tickets.byColony.values().forEach(owned::addAll);
+        final LongSet desired = new LongOpenHashSet();
+        final Map<Integer, LongSet> next = new HashMap<>();
         for (final Map.Entry<Integer, LongSet> entry : want.entrySet()) {
-            final LongSet mine = tickets.byColony.computeIfAbsent(entry.getKey(), k -> new LongOpenHashSet());
             for (final long chunk : entry.getValue()) {
-                if (!mine.contains(chunk)) {
-                    final ChunkPos pos = new ChunkPos(chunk);
-                    level.setChunkForced(pos.x, pos.z, true);
-                    mine.add(chunk);
-                    tickets.setDirty();
+                if (!desired.add(chunk)) {
+                    continue;
+                }
+                final ChunkPos pos = new ChunkPos(chunk);
+                final boolean alreadyForced = level.getForcedChunks().contains(chunk);
+                if (owned.contains(chunk) || !alreadyForced) {
+                    if (!alreadyForced) {
+                        level.setChunkForced(pos.x, pos.z, true);
+                    }
+                    next.computeIfAbsent(entry.getKey(), k -> new LongOpenHashSet()).add(chunk);
                 }
             }
         }
-        for (final Integer colonyId : List.copyOf(tickets.byColony.keySet())) {
-            final LongSet keep = want.get(colonyId);
-            final LongSet mine = tickets.byColony.get(colonyId);
-            for (final long chunk : mine.toLongArray()) {
-                if (keep == null || !keep.contains(chunk)) {
-                    final ChunkPos pos = new ChunkPos(chunk);
-                    level.setChunkForced(pos.x, pos.z, false);
-                    mine.remove(chunk);
-                    tickets.setDirty();
-                }
+        for (final long chunk : owned) {
+            if (!desired.contains(chunk)) {
+                final ChunkPos pos = new ChunkPos(chunk);
+                level.setChunkForced(pos.x, pos.z, false);
             }
-            if (mine.isEmpty()) {
-                tickets.byColony.remove(colonyId);
-                tickets.setDirty();
-            }
+        }
+        if (!tickets.byColony.equals(next)) {
+            tickets.byColony.clear();
+            tickets.byColony.putAll(next);
+            tickets.setDirty();
         }
     }
 
