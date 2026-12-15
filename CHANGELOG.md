@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- Preserve already-forced external chunks when first acquiring claims, and retain tracked chunks while any selected colony needs them.
+- Player caretaker access defaults to NONE on new installations; owners/operators can opt in through server config. Existing explicit settings are unchanged.
+- Limit declared Minecraft and NeoForge compatibility to the intended 1.21.1 / 21.1.x target.
+- Document installation, compatibility, creative commands, integration limits and safe removal.
+
 ## 1.1.0
 
 - Colony days keep advancing when the daylight cycle is off: `advanceDayMinutes` (default 20) counts a

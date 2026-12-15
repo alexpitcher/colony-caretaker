@@ -7,7 +7,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -19,14 +19,52 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          test "$GITHUB_REF_NAME" = "v$version"
       - name: Build
-        run: ./gradlew build checksum --no-daemon
+        shell: bash
+        run: ./gradlew build checksum --no-daemon --stacktrace --console=plain 2>&1 | tee gradle-build.log
+      - name: Verify packaged artifact
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          cd build/libs
+          artifact="colonycaretaker-$version.jar"
+          sha256sum -c "$artifact.sha256"
+          jar tf "$artifact" > jar-contents.txt
+          grep -Fx META-INF/neoforge.mods.toml jar-contents.txt
+          grep -Fx META-INF/LICENSE jar-contents.txt
       - uses: actions/upload-artifact@v4
         with:
           name: colonycaretaker
           path: build/libs/colonycaretaker-*.jar*
+          if-no-files-found: error
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-diagnostics
+          path: |
+            gradle-build.log
+            build/libs/jar-contents.txt
+          if-no-files-found: warn
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: colonycaretaker
+          path: release
+      - name: Verify artifact checksum
+        run: cd release && sha256sum -c colonycaretaker-*.jar.sha256
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" build/libs/colonycaretaker-*.jar build/libs/colonycaretaker-*.jar.sha256 --title "${GITHUB_REF_NAME}" --notes-file CHANGELOG.md
+        run: gh release create "${GITHUB_REF_NAME}" release/colonycaretaker-*.jar release/colonycaretaker-*.jar.sha256 --verify-tag --title "${GITHUB_REF_NAME}" --notes-file CHANGELOG.md

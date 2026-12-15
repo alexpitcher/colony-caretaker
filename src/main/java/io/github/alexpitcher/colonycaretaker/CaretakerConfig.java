@@ -41,9 +41,9 @@ public final class CaretakerConfig {
 
         b.push("commands");
         PLAYER_ACCESS = b
-            .comment("Who may use /caretaker on their own colony: MANAGERS (owner and officers), OWNER, or NONE.",
+            .comment("Who may use /caretaker on their own colony: MANAGERS (owner and officers), OWNER, or NONE (default).",
                 "Operators can always use /caretaker and /colonycaretaker.")
-            .defineEnum("playerAccess", PlayerAccess.MANAGERS);
+            .defineEnum("playerAccess", PlayerAccess.NONE);
         EXTRA_PLAYERS = b
             .comment("Extra player names always allowed to use /caretaker on the colony they own or are standing in.")
             .defineListAllowEmpty("extraPlayers", List.of(), () -> "", o -> o instanceof String s && s.matches("[A-Za-z0-9_]{3,16}"));
