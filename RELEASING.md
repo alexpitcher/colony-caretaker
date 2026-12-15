@@ -2,7 +2,7 @@
 
 ## Before publication
 
-- [ ] Owner approves source and binary distribution terms; add the chosen licence file, update mod_license in gradle.properties and select the same licence on hosting platforms. Currently All Rights Reserved. No licence change is implied by this checklist.
+- [x] Owner approved MIT on 15 December 2026; LICENSE and mod metadata updated. Select MIT on hosting platforms. Confirm third-party redistribution rights separately.
 - [ ] Review the complete repository and Git history for secrets, personal/server details, third-party assets and redistribution rights before making the repository public. Compile-only MineColonies dependency must not be bundled.
 - [ ] Green CI on the exact release commit: JAR, mod metadata and SHA-256 verified. Inspect JAR contents for unexpected files.
 - [ ] Test a fresh dedicated 1.21.1 server with Java 21, NeoForge 21.1.251 and MineColonies 1.1.1396-1.21.1-snapshot and its dependencies. Test a normal client without Caretaker installed.
