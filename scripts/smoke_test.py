@@ -6,7 +6,7 @@ finish loading, drives it over RCON, then stops it and inspects the logs and gen
 
 The caller must have accepted the Minecraft EULA by writing run/eula.txt (the CI workflow does this).
 It needs no colony and no player, so it covers boot, compatibility and a fresh config. It does not
-cover colony or permission behaviour. See RELEASING.md.
+cover colony or permission behaviour.
 """
 import os
 import re

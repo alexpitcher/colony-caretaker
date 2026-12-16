@@ -177,7 +177,7 @@ Please don't post private world files or credentials.
 ./gradlew build checksum   # build/libs/colonycaretaker-<version>.jar and .jar.sha256
 ```
 
-CI builds every pull request and push to `main`. Pushing a `v<version>` tag publishes a GitHub release with the JAR and its SHA-256. See [RELEASING.md](RELEASING.md) and the [changelog](CHANGELOG.md).
+CI builds every pull request and push to `main`. Pushing a `v<version>` tag publishes a GitHub release with the JAR and its SHA-256. See the [changelog](CHANGELOG.md).
 
 ## License
 
