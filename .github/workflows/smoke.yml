@@ -1,8 +1,8 @@
 name: server-smoke-test
 
-# Boots a headless NeoForge 1.21.1 server with MineColonies and this mod and checks it starts, applies its
-# mixin and writes safe default config. It needs no colony or player. It does not
-# cover colony or permission behaviour.
+# Boots a headless NeoForge 1.21.1 server with MineColonies and this mod, checks that it starts and writes safe
+# default config, and that the mixin targets still exist in MineColonies. It needs no colony or player, so it
+# does not cover colony or permission behaviour.
 
 on:
   pull_request:
