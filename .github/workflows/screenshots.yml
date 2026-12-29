@@ -1,0 +1,57 @@
+name: screenshots
+
+# Takes the README pictures of a real server and client. On a branch they are committed to that branch; on main they
+# are only uploaded.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/screenshots/**', '.github/workflows/screenshots.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install a virtual display and software OpenGL
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libegl1
+      - name: Take the pictures
+        run: scripts/screenshots/run.sh docs/images
+      - name: Logs
+        if: always()
+        run: |
+          grep -h "studio\|CHAT\|ERROR\|FATAL\|BUILD\|error:" server.log client.log | cut -c1-300 | head -300 || true
+          tail -60 server.log || true
+          tail -60 client.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            docs/images
+            server.log
+            client.log
+      - name: Commit the pictures to this branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/images
+          git diff --cached --quiet && exit 0
+          git commit -m "Screenshots of ${GITHUB_SHA::7} (CI run $GITHUB_RUN_ID)"
+          git push origin "HEAD:$GITHUB_REF_NAME"

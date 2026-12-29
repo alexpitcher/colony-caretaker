@@ -90,3 +90,8 @@ tasks.named('jar') {
         into 'META-INF'
     }
 }
+
+// The dev-only setup that takes the README pictures.
+if (project.hasProperty('screenshots')) {
+    apply from: 'scripts/screenshots/screenshots.gradle'
+}
