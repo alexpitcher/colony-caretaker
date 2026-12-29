@@ -19,6 +19,15 @@ online, and gives colony owners and server operators commands to look after them
 - **Opt in per colony.** Nothing is kept active until you list its colony ID.
 - **Look after colonies from chat or the console.** Feed, cure, heal, build, upgrade, research, set the restaurant menu and more.
 
+![A MineColonies town with two wheat fields, seen from above](docs/images/colony.png)
+*A 24-citizen test colony on a dedicated server running Colony Caretaker 1.1.1 with MineColonies 1.1.1396 on Minecraft 1.21.1. A script placed the buildings.*
+
+![The status command's answer in chat](docs/images/status.png)
+*`/colonycaretaker status` for a colony that is kept active.*
+
+![The feed command's answer in chat](docs/images/feed.png)
+*A colony owner without operator rights feeds hungry citizens. Their hunger was set for the picture.*
+
 ## Contents
 
 - [Quick start](#quick-start)

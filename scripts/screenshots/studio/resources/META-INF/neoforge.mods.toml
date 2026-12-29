@@ -1,0 +1,10 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "studio"
+version = "1.0.0"
+displayName = "Screenshot studio"
+description = "Builds a test colony and takes the README pictures. Development only, never released."
+displayTest = "IGNORE_ALL_VERSION"

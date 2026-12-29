@@ -1,0 +1,42 @@
+// Used only with -Pscreenshots (scripts/screenshots/run.sh). None of this reaches the released jar.
+// studioServer runs the add-on on a dedicated server. studioClient is a normal client WITHOUT the add-on.
+sourceSets {
+    studio {
+        java.srcDirs = ['scripts/screenshots/studio/java']
+        resources.srcDirs = ['scripts/screenshots/studio/resources']
+    }
+}
+
+dependencies {
+    studioImplementation("com.ldtteam:minecolonies:${minecolonies_version}") {
+        exclude group: 'mezz.jei'
+    }
+}
+
+// MineColonies declares its libraries for runtime only, but the studio code also calls Structurize.
+sourceSets.studio.compileClasspath += configurations.studioRuntimeClasspath
+
+neoForge {
+    addModdingDependenciesTo(sourceSets.studio)
+    mods {
+        studio { sourceSet(sourceSets.studio) }
+    }
+    runs {
+        studioServer {
+            server()
+            gameDirectory = file('run')
+            programArgument '--nogui'
+            loadedMods = [neoForge.mods[mod_id], neoForge.mods.studio]
+            systemProperty 'studio.signals', file('run/signals').absolutePath
+        }
+        studioClient {
+            client()
+            sourceSet = sourceSets.studio
+            gameDirectory = file('run-client')
+            loadedMods = [neoForge.mods.studio]
+            systemProperty 'studio.signals', file('run/signals').absolutePath
+            programArguments.addAll '--username', 'Rowan', '--width', '1920', '--height', '1080',
+                '--quickPlayMultiplayer', 'localhost'
+        }
+    }
+}
